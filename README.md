@@ -19,3 +19,16 @@ docker compose up --build
 
 Зупинка без видалення даних: `docker compose down`.
 Повне видалення даних: `docker compose down --volumes`.
+
+
+## Структура проєкту
+
+- `openapi.yaml` — опис API (єдине джерело правди)
+- `src/server.js` — запуск сервера, Swagger UI, обробник помилок
+- `src/routes.js` — маршрути API
+- `src/service.js` — робота з базою даних
+- `src/validation.js` — перевірка вхідних даних
+- `src/errors.js` — помилки застосунку з HTTP-статусом і кодом
+- `src/swagger.js` — підключення Swagger UI з `openapi.yaml`
+- `db/init.sql` — початкова структура бази
+- `compose.yaml` — сервіси PostgreSQL і застосунку
