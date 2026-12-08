@@ -1,0 +1,114 @@
+# Тестування API (Swagger UI, http://localhost:8080/docs)
+# Кожна команда скопійована з блоку Curl після Execute.
+ 
+# 1. GET /api/links, код 200 (порожній список)
+curl -X 'GET' \
+  'http://localhost:8080/api/links' \
+  -H 'accept: */*'
+ 
+# 2/3. POST /api/links з власним alias, код 201
+curl -X 'POST' \
+  'http://localhost:8080/api/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://example.com/very/long/path",
+  "alias": "my-link"
+}'
+ 
+# 3. Той самий POST повторно, alias уже зайнятий, код 409
+curl -X 'POST' \
+  'http://localhost:8080/api/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://example.com/very/long/path",
+  "alias": "my-link"
+}'
+ 
+# 4. POST з некоректною адресою (ftp), код 400, INVALID_URL
+curl -X 'POST' \
+  'http://localhost:8080/api/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"ftp://example.com"}'
+ 
+# 4. POST із зарезервованим alias "docs", код 400, RESERVED_ALIAS
+curl -X 'POST' \
+  'http://localhost:8080/api/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com","alias":"docs"}'
+ 
+# 5. GET /api/links/{code} для існуючого посилання, код 200
+curl -X 'GET' \
+  'http://localhost:8080/api/links/my-link' \
+  -H 'accept: */*'
+ 
+# 6. GET /api/links/{code} для неіснуючого коду, код 404, NOT_FOUND
+curl -X 'GET' \
+  'http://localhost:8080/api/links/nope123' \
+  -H 'accept: */*'
+ 
+# 7. PUT /api/links/{code} зі зміненою адресою, код 200
+curl -X 'PUT' \
+  'http://localhost:8080/api/links/my-link' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.org/new"}'
+ 
+# 8. PUT з некоректною адресою, код 400, INVALID_URL
+curl -X 'PUT' \
+  'http://localhost:8080/api/links/my-link' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"abc"}'
+ 
+# 9. PUT для неіснуючого коду, код 404, NOT_FOUND
+curl -X 'PUT' \
+  'http://localhost:8080/api/links/nope123' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.org/new"}'
+ 
+# 10. DELETE існуючого посилання, код 204 (тіло відповіді порожнє)
+curl -X 'DELETE' \
+  'http://localhost:8080/api/links/my-link' \
+  -H 'accept: */*'
+ 
+# 11. DELETE того самого посилання повторно, код 404, NOT_FOUND
+curl -X 'DELETE' \
+  'http://localhost:8080/api/links/my-link' \
+  -H 'accept: */*'
+ 
+# 12. GET /api/health, код 200 (сервер і база працюють)
+curl -X 'GET' \
+  'http://localhost:8080/api/health' \
+  -H 'accept: */*'
+ 
+# 13. GET /{code} для видаленого посилання, код 404, NOT_FOUND
+curl -X 'GET' \
+  'http://localhost:8080/my-link' \
+  -H 'accept: */*'
+ 
+# 14. POST для нового посилання (для перевірки редиректу), код 201
+curl -X 'POST' \
+  'http://localhost:8080/api/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com/page"}'
+ 
+# 15. GET /{code} для існуючого посилання, код 302 (Location: https://example.com/page)
+# Вивід (PowerShell, curl.exe -i):
+#   HTTP/1.1 302 Found
+#   Location: https://example.com/page
+curl -i 'http://localhost:8080/MwoGVd'
+ 
+# 16. GET /{code} для неіснуючого коду, код 404, NOT_FOUND
+curl -i 'http://localhost:8080/nope123'
+ 
+# 17. GET /api/links/{code} після переходу, код 200, clicks = 1
+curl -X 'GET' \
+  'http://localhost:8080/api/links/MwoGVd' \
+  -H 'accept: */*'
+ 
