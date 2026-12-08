@@ -1,4 +1,6 @@
-# Тестування API (Swagger UI, http://localhost:8080/docs)
+## Тестування
+
+# Документація API в Swagger UI: http://localhost:8080/docs
 # Кожна команда скопійована з блоку Curl після Execute.
  
 # 1. GET /api/links, код 200 (порожній список)
@@ -104,10 +106,10 @@ curl -X 'POST' \
 #   Location: https://example.com/page
 curl -i 'http://localhost:8080/MwoGVd'
  
-# 16. GET /{code} для неіснуючого коду, код 404, NOT_FOUND
+# 16. GET /{code}  для неіснуючого коду, код 404, NOT_FOUND
 curl -i 'http://localhost:8080/nope123'
  
-# 17. GET /api/links/{code} після переходу, код 200, clicks = 1
+# 17. GET /api/links/{code}  після переходу, код 200, clicks = 1
 curl -X 'GET' \
   'http://localhost:8080/api/links/MwoGVd' \
   -H 'accept: */*'
