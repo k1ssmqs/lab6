@@ -1,0 +1,260 @@
+openapi: 3.0.3
+info:
+  title: URL Shortener API
+  version: 1.0.0
+  description: |
+    Сервіс скорочення посилань. Коротке посилання веде на оригінальну адресу через редирект.
+    Кожен перехід за коротким посиланням рахується у полі `clicks`.
+servers:
+  - url: http://localhost:8080
+    description: Локальний сервер (docker compose up)
+
+tags:
+  - name: Links
+    description: Керування короткими посиланнями
+  - name: Redirect
+    description: Перехід за коротким посиланням
+  - name: Health
+    description: Перевірка стану сервера
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Перевірка стану сервера та бази даних
+      operationId: getHealth
+      responses:
+        '200':
+          description: Сервер і база даних працюють
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /api/links:
+    get:
+      tags: [Links]
+      summary: Отримати всі короткі посилання
+      operationId: listLinks
+      responses:
+        '200':
+          description: Список посилань (може бути порожнім)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Link'
+    post:
+      tags: [Links]
+      summary: Створити коротке посилання
+      operationId: createLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkCreate'
+      responses:
+        '201':
+          description: Посилання створено
+          headers:
+            Location:
+              description: Шлях до створеного ресурсу
+              schema:
+                type: string
+                example: /api/links/aB3xK9
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Некоректне тіло запиту, некоректна адреса або зарезервований alias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Запропонований alias вже зайнятий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/links/{code}:
+    parameters:
+      - $ref: '#/components/parameters/Code'
+    get:
+      tags: [Links]
+      summary: Отримати інформацію про одне посилання
+      operationId: getLink
+      responses:
+        '200':
+          description: Інформація про посилання
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '404':
+          description: Посилання з таким кодом не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags: [Links]
+      summary: Змінити оригінальну адресу існуючого посилання
+      operationId: updateLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkUpdate'
+      responses:
+        '200':
+          description: Адресу змінено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Некоректне тіло запиту або некоректна адреса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Посилання з таким кодом не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [Links]
+      summary: Видалити коротке посилання
+      operationId: deleteLink
+      responses:
+        '204':
+          description: Посилання видалено
+        '404':
+          description: Посилання з таким кодом не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /{code}:
+    parameters:
+      - $ref: '#/components/parameters/Code'
+    get:
+      tags: [Redirect]
+      summary: Перейти за коротким посиланням
+      description: |
+        Перенаправляє на оригінальну адресу і збільшує лічильник переходів.
+        Використовується код 302, а не 301: браузер не кешує 302, тому кожен перехід доходить до сервера і рахується.
+      operationId: redirectLink
+      responses:
+        '302':
+          description: Перенаправлення на оригінальну адресу
+          headers:
+            Location:
+              description: Оригінальна адреса
+              schema:
+                type: string
+                format: uri
+        '404':
+          description: Посилання з таким кодом не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  parameters:
+    Code:
+      name: code
+      in: path
+      required: true
+      description: Короткий код (згенерований сервером або alias користувача)
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{3,32}$'
+        example: aB3xK9
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+    Link:
+      type: object
+      required: [code, shortUrl, originalUrl, createdAt, clicks]
+      properties:
+        code:
+          type: string
+          description: Короткий код (частина короткої адреси)
+          example: aB3xK9
+        shortUrl:
+          type: string
+          format: uri
+          readOnly: true
+          description: Повна коротка адреса, яку формує сервер
+          example: http://localhost:8080/aB3xK9
+        originalUrl:
+          type: string
+          format: uri
+          example: https://example.com/very/long/path
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        clicks:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Кількість переходів за посиланням
+
+    LinkCreate:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          pattern: '^https?://'
+          description: Оригінальна адреса. Приймаються лише http та https.
+          example: https://example.com/very/long/path
+        alias:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{3,32}$'
+          description: Власний короткий код. Якщо не передано, сервер генерує код сам. Зарезервовані значення `api` і `docs` заборонені.
+          example: my-link
+
+    LinkUpdate:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          pattern: '^https?://'
+          description: Нова оригінальна адреса. Код і лічильник не змінюються.
+          example: https://example.org/new/path
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Машиночитний код помилки
+          example: ALIAS_TAKEN
+        message:
+          type: string
+          description: Пояснення для людини
+          example: Alias "my-link" is already taken
